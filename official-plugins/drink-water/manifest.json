@@ -1,0 +1,28 @@
+{
+  "id": "com.multica.drink-water",
+  "name": "Drink Water Reminder",
+  "version": "1.0.0",
+  "description": "Reminds you to drink water at regular intervals. Default 60 minutes, configurable via events.",
+  "author": "Multica",
+  "main": "index.js",
+  "permissions": [
+    "notification",
+    "timer",
+    "pet.state.read",
+    "pet.state.write"
+  ],
+  "minHostVersion": "1.0.0",
+  "license": "MIT",
+  "triggers": [
+    {
+      "event": "drink:drank",
+      "handler": "onDrank",
+      "description": "Reset timer when user confirms they drank water"
+    },
+    {
+      "event": "drink:setInterval",
+      "handler": "onSetInterval",
+      "description": "Dynamically change reminder interval (minutes)"
+    }
+  ]
+}

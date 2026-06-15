@@ -1,0 +1,25 @@
+{
+  "id": "com.multica.weather-reminder",
+  "name": "Weather Reminder",
+  "version": "1.0.0",
+  "description": "Weather-aware reminder plugin that checks weather periodically and notifies the user about rain, heat, and other conditions. Uses the free Open-Meteo API.",
+  "author": "Multica",
+  "main": "index.js",
+  "permissions": [
+    "network",
+    "notification",
+    "timer",
+    "storage",
+    "pet.state.read",
+    "pet.state.write"
+  ],
+  "minHostVersion": "1.0.0",
+  "license": "MIT",
+  "triggers": [
+    {
+      "event": "weather:setCity",
+      "handler": "onSetCity",
+      "description": "Dynamically switch weather city"
+    }
+  ]
+}

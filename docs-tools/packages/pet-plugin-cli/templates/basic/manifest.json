@@ -1,0 +1,11 @@
+{
+  "id": "{{plugin_id}}",
+  "name": "{{plugin_name_display}}",
+  "version": "1.0.0",
+  "description": "A Desktop Pet Generator plugin",
+  "author": "Your Name",
+  "main": "index.js",
+  "permissions": [],
+  "minHostVersion": "1.0.0",
+  "license": "MIT"
+}
