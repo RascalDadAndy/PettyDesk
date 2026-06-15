@@ -1,0 +1,8 @@
+﻿# Runtime dependencies (required to run the application)
+Pillow>=10.0.0        # GIF loading and image processing
+
+# Test dependencies (optional, for running unit tests)
+# pytest>=7.0          # Uncomment to use pytest runner
+
+# Build dependencies (optional, for PyInstaller packaging)
+# pyinstaller>=5.0    # Uncomment to build standalone .exe

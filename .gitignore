@@ -1,0 +1,50 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+*.exe
+*.dmg
+*.app
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Package locks (keep to ensure reproducible builds, but listed here if needed)
+# package-lock.json
+
+# Test artifacts
+coverage/
+.nyc_output/
+*.lcov
+
+# Multica
+.multica/
+.multica_sidecar_manifest.json
+.gc_meta.json
