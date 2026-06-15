@@ -1,115 +1,84 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { generatePet } from '../services/api';
+import { generatePet, subscribeProgress } from '../services/api';
 
-const STAGES = [
-  { key: 'analyzing', label: 'Analyzing Image', detail: 'Detecting subject and features...' },
-  { key: 'matting', label: 'Background Removal', detail: 'Creating transparency mask...' },
-  { key: 'generating', label: 'Pet Generation', detail: 'Building your desktop companion...' },
-  { key: 'packaging', label: 'Packaging', detail: 'Bundling sprite sheets and animations...' },
-];
+const STAGE_MAP = {
+  analyzing: { label: 'Analyzing Image', icon: '🔍' },
+  matting: { label: 'Background Removal', icon: '✂️' },
+  generating: { label: 'Pet Generation', icon: '✨' },
+  packaging: { label: 'Packaging', icon: '📦' },
+  done: { label: 'Complete!', icon: '🎉' },
+  error: { label: 'Error', icon: '⚠️' },
+};
 
 export default function GenerationProgress({ file, cropData, onDone, onError }) {
-  const [activeStage, setActiveStage] = useState(0);
-  const [stageProgress, setStageProgress] = useState([0, 0, 0, 0]);
-  const [completed, setCompleted] = useState([false, false, false, false]);
-  const intervalRef = useRef(null);
-  const cancelledRef = useRef(false);
+  const [progress, setProgress] = useState(0);
+  const [stage, setStage] = useState('analyzing');
+  const [message, setMessage] = useState('Starting...');
+  const [petName, setPetName] = useState(file?.name?.replace(/\.[^.]+$/, '') || 'My Pet');
+  const cleanupRef = useRef(null);
 
-  const simulateProgress = useCallback(async () => {
-    cancelledRef.current = false;
-
-    for (let i = 0; i < STAGES.length; i++) {
-      if (cancelledRef.current) return;
-
-      setActiveStage(i);
-
-      // Simulate progress within this stage
-      for (let p = 0; p <= 100; p += Math.random() * 8 + 2) {
-        if (cancelledRef.current) return;
-        await new Promise((r) => setTimeout(r, 150 + Math.random() * 300));
-        setStageProgress((prev) => {
-          const next = [...prev];
-          next[i] = Math.min(100, p);
-          return next;
-        });
-      }
-
-      // Ensure 100%
-      setStageProgress((prev) => {
-        const next = [...prev];
-        next[i] = 100;
-        return next;
-      });
-
-      setCompleted((prev) => {
-        const next = [...prev];
-        next[i] = true;
-        return next;
-      });
-
-      // Small delay between stages
-      await new Promise((r) => setTimeout(r, 400));
-    }
-
-    if (cancelledRef.current) return;
-
-    // Call the actual API (mock) to get result
+  const startGeneration = useCallback(async () => {
     try {
-      const result = await generatePet(file, cropData);
-      if (!cancelledRef.current) {
-        onDone(result);
-      }
+      // Step 1: Upload and start generation
+      const { jobId, name } = await generatePet(file, cropData);
+      setPetName(name);
+
+      // Step 2: Subscribe to SSE progress
+      const cleanup = subscribeProgress(jobId, {
+        onProgress: (data) => {
+          setProgress(data.progress || 0);
+          setStage(data.stage || 'analyzing');
+          setMessage(data.message || '');
+        },
+        onComplete: ({ jobId }) => {
+          onDone({ jobId, name });
+        },
+        onError: (err) => {
+          onError(err.message);
+        },
+      });
+      cleanupRef.current = cleanup;
     } catch (err) {
-      if (!cancelledRef.current) {
-        onError(err.message || 'Generation failed. Please try again.');
-      }
+      onError(err.message || 'Failed to connect to server. Is the backend running?');
     }
   }, [file, cropData, onDone, onError]);
 
   useEffect(() => {
-    simulateProgress();
-
+    startGeneration();
     return () => {
-      cancelledRef.current = true;
+      if (cleanupRef.current) cleanupRef.current();
     };
-  }, [simulateProgress]);
+  }, [startGeneration]);
+
+  const stageInfo = STAGE_MAP[stage] || { label: stage, icon: '⏳' };
 
   return (
     <div className="generation-progress">
-      <h3>Creating Your Pet</h3>
-      <p className="gen-subtitle">This may take a moment...</p>
+      <h3>{stageInfo.icon} Creating <strong>{petName}</strong></h3>
+      <p className="gen-subtitle">{message}</p>
+
+      <div className="progress-bar-container">
+        <div className="progress-bar" style={{ width: `${progress}%` }} />
+      </div>
+      <p className="progress-pct">{progress}%</p>
+
+      <div className="stage-indicator-text">
+        {stageInfo.icon} {stageInfo.label}
+      </div>
 
       <div className="progress-stages">
-        {STAGES.map((stage, idx) => {
-          const isActive = idx === activeStage;
-          const isCompleted = completed[idx];
-          const progress = stageProgress[idx];
-
-          let statusClass = '';
-          if (isCompleted) statusClass = 'completed';
-          else if (isActive) statusClass = 'active';
+        {Object.entries(STAGE_MAP).filter(([k]) => k !== 'error' && k !== 'done').map(([key, info]) => {
+          const stageOrder = ['analyzing', 'matting', 'generating', 'packaging'];
+          const idx = stageOrder.indexOf(key);
+          const currentIdx = stageOrder.indexOf(stage);
+          const isDone = currentIdx > idx || stage === 'done';
+          const isActive = key === stage;
 
           return (
-            <div key={stage.key} className={`progress-stage ${statusClass}`}>
-              <div className="stage-indicator">
-                {isCompleted ? '✓' : isActive ? '●' : (idx + 1)}
-              </div>
+            <div key={key} className={`progress-stage ${isDone ? 'completed' : ''} ${isActive ? 'active' : ''}`}>
+              <div className="stage-indicator">{isDone ? '✓' : isActive ? '●' : idx + 1}</div>
               <div className="stage-info">
-                <div className="stage-label">{stage.label}</div>
-                {isActive && (
-                  <>
-                    <div className="stage-detail">{stage.detail}</div>
-                    <div className="stage-bar">
-                      <div
-                        className="stage-bar-fill"
-                        style={{ width: `${progress}%` }}
-                      />
-                    </div>
-                  </>
-                )}
-                {isCompleted && (
-                  <div className="stage-detail">Done</div>
-                )}
+                <div className="stage-label">{info.icon} {info.label}</div>
               </div>
               {isActive && <div className="spinner-sm" />}
             </div>

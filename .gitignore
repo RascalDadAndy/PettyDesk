@@ -36,10 +36,8 @@ Thumbs.db
 *.log
 npm-debug.log*
 
-# Package locks (keep to ensure reproducible builds, but listed here if needed)
-# package-lock.json
-
 # Test artifacts
+uploads/
 coverage/
 .nyc_output/
 *.lcov
